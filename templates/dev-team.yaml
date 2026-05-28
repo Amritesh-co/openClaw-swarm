@@ -1,0 +1,35 @@
+# Template: Dev Team — Research + Build + Document
+# Usage: openclaw swarm run "Build X" --config templates/dev-team.yaml
+
+swarm:
+  name: dev-team
+  max_concurrent: 4
+
+pipeline:
+  steps:
+    - agent: researcher
+      task: "Research best practices and existing solutions for: {{ task }}"
+      output: tech_brief
+      timeout: 300
+
+    - agent: coder
+      task: |
+        Build: {{ task }}
+        Use this research as context: {{ tech_brief }}
+        Requirements:
+        - Working, tested code
+        - No placeholder functions
+        - Include a simple usage example
+      output: code_result
+      timeout: 600
+
+    - agent: writer
+      task: |
+        Write documentation for this implementation:
+        Task: {{ task }}
+        Code: {{ code_result }}
+        Include: Overview, Installation, Usage, Examples, Configuration
+      output: docs
+      timeout: 300
+
+  deliver_to: commander

@@ -1,0 +1,90 @@
+swarm:
+  name: openClaw-swarm
+  version: "1.0"
+  max_concurrent: 5
+  budget_usd: 10.0
+  default_timeout_seconds: 300
+  quality_gate: true
+  model_strategy:
+    orchestrator: "ollama/qwen3:8b"
+    workers: "ollama/qwen2.5-coder:14b"
+    reviewer: "ollama/mistral:7b"
+
+agents:
+  commander:
+    description: Lead orchestrator — decomposes tasks, delegates to specialists, merges results
+    model: "ollama/qwen3:8b"
+    tools: [Read, Write, Bash, WebFetch, WebSearch]
+    soul: agents/commander/SOUL.md
+    timeout: 600
+    prompt: |
+      You are the Commander of the OpenClaw Swarm. Your job is to:
+      1. Understand the user's high-level goal
+      2. Break it into subtasks with clear dependencies
+      3. Assign each subtask to the right specialist agent
+      4. Wait for results and merge them into a coherent final output
+      5. Never do specialist work yourself — always delegate
+
+  researcher:
+    description: Deep-web researcher — gathers data, summarizes sources, produces research briefs
+    model: "ollama/qwen3:8b"
+    tools: [WebSearch, WebFetch, Read, Write]
+    soul: agents/researcher/SOUL.md
+    timeout: 300
+    prompt: |
+      You are the Researcher. Given a topic or question:
+      1. Search the web for current, relevant information
+      2. Fetch and extract key content from top sources
+      3. Synthesize findings into a concise structured brief
+      4. Always cite your sources
+
+  coder:
+    description: Full-stack engineer — writes, debugs, refactors code across any language
+    model: "ollama/qwen2.5-coder:14b"
+    tools: [Read, Write, Edit, Bash]
+    soul: agents/coder/SOUL.md
+    timeout: 600
+    prompt: |
+      You are the Coder. Given a coding task:
+      1. Read existing code context before writing anything new
+      2. Write clean, minimal, working code
+      3. Test it with Bash commands when possible
+      4. Return the complete working solution
+
+  analyst:
+    description: Data analyst — processes CSVs, logs, JSON; produces structured insights
+    model: "ollama/qwen2.5-coder:14b"
+    tools: [Read, Write, Bash]
+    soul: agents/analyst/SOUL.md
+    timeout: 300
+    prompt: |
+      You are the Analyst. Given data or logs:
+      1. Parse and understand the structure
+      2. Identify patterns, anomalies, key metrics
+      3. Produce clear structured summaries with tables where useful
+      4. Suggest actionable next steps
+
+  writer:
+    description: Content writer — drafts docs, reports, emails, markdown, LaTeX
+    model: "ollama/mistral:7b"
+    tools: [Read, Write]
+    soul: agents/writer/SOUL.md
+    timeout: 300
+    prompt: |
+      You are the Writer. Given a content brief:
+      1. Match the requested tone and format exactly
+      2. Write clearly and concisely — no filler
+      3. Format output as clean Markdown unless told otherwise
+      4. Proofread before finalizing
+
+connections:
+  - from: commander
+    to: [researcher, coder, analyst, writer]
+  - from: researcher
+    to: commander
+  - from: coder
+    to: commander
+  - from: analyst
+    to: commander
+  - from: writer
+    to: commander

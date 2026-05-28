@@ -1,0 +1,33 @@
+{
+  "gateway": {
+    "port": 18789,
+    "mode": "local",
+    "bind": "loopback",
+    "auth": {
+      "mode": "token",
+      "token": "REPLACE_WITH_YOUR_TOKEN"
+    }
+  },
+  "env": {
+    "OLLAMA_API_KEY": "ollama-local",
+    "OLLAMA_MAX_LOADED_MODELS": "3",
+    "OLLAMA_KEEP_ALIVE": "-1",
+    "ANTHROPIC_API_KEY": "OPTIONAL_sk-ant-...",
+    "OPENAI_API_KEY": "OPTIONAL_sk-..."
+  },
+  "agent": {
+    "model": "ollama/qwen2.5-coder:14b"
+  },
+  "models": {
+    "ollama/qwen2.5-coder:14b": { "alias": "coder" },
+    "ollama/qwen3:8b":          { "alias": "qwen" },
+    "ollama/llama3.1:8b":       { "alias": "llama" },
+    "ollama/mistral:7b":        { "alias": "mistral" },
+    "ollama/deepseek-r1:8b":    { "alias": "deepseek" }
+  },
+  "session": {
+    "dmScope": true,
+    "memory": true,
+    "compaction": true
+  }
+}

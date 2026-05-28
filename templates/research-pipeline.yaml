@@ -1,0 +1,29 @@
+# Template: Research → Report Pipeline
+# Usage: openclaw swarm run "Research X and write a report" --config templates/research-pipeline.yaml
+
+swarm:
+  name: research-pipeline
+  max_concurrent: 3
+
+pipeline:
+  steps:
+    - agent: researcher
+      task: "Research {{ topic }} thoroughly. Find top 5 sources. Return structured brief."
+      output: research_brief
+      timeout: 300
+
+    - agent: analyst
+      task: "Analyze the research brief and extract key insights: {{ research_brief }}"
+      output: analysis
+      timeout: 180
+
+    - agent: writer
+      task: |
+        Write a comprehensive report on {{ topic }}.
+        Use this research: {{ research_brief }}
+        Use this analysis: {{ analysis }}
+        Format: Markdown with sections, tables where useful.
+      output: final_report
+      timeout: 300
+
+  deliver_to: commander

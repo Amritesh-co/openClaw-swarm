@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenClaw Swarm — Agent Manager</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="topbar-left">
+    <span class="logo">🦞 OpenClaw Swarm</span>
+    <span class="divider">|</span>
+    <span class="gateway-badge" id="gatewayBadge">
+      <span class="dot" id="gatewayDot"></span>
+      <span id="gatewayLabel">Checking...</span>
+    </span>
+  </div>
+  <div class="topbar-right">
+    <button class="btn btn-primary" onclick="openNewAgentModal()">+ New Agent</button>
+  </div>
+</header>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-label">AGENTS</div>
+    <ul class="agent-list" id="agentList"></ul>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main" id="main">
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">🦞</div>
+      <div class="empty-title">Select an agent</div>
+      <div class="empty-sub">Choose an agent from the sidebar or create a new one.</div>
+    </div>
+
+    <div class="agent-panel" id="agentPanel" style="display:none">
+
+      <!-- AGENT HEADER -->
+      <div class="agent-header">
+        <div class="agent-header-left">
+          <span class="agent-name" id="panelAgentName"></span>
+          <span class="agent-model-badge" id="panelAgentModel"></span>
+        </div>
+        <div class="agent-header-right">
+          <button class="btn btn-danger btn-sm" onclick="deleteCurrentAgent()">Delete Agent</button>
+        </div>
+      </div>
+
+      <!-- TABS -->
+      <nav class="tabs">
+        <button class="tab active" data-tab="overview" onclick="switchTab(this,'overview')">Overview</button>
+        <button class="tab" data-tab="context" onclick="switchTab(this,'context')">Context</button>
+        <button class="tab" data-tab="mcp" onclick="switchTab(this,'mcp')">MCP Servers</button>
+        <button class="tab" data-tab="skills" onclick="switchTab(this,'skills')">Skills</button>
+        <button class="tab" data-tab="settings" onclick="switchTab(this,'settings')">Settings</button>
+      </nav>
+
+      <!-- OVERVIEW TAB -->
+      <div class="tab-content active" id="tab-overview">
+        <div class="overview-grid">
+          <div class="info-card">
+            <div class="info-card-label">Description</div>
+            <div class="info-card-value" id="ovDescription"></div>
+          </div>
+          <div class="info-card">
+            <div class="info-card-label">Model</div>
+            <div class="info-card-value" id="ovModel"></div>
+          </div>
+          <div class="info-card">
+            <div class="info-card-label">Timeout</div>
+            <div class="info-card-value" id="ovTimeout"></div>
+          </div>
+          <div class="info-card full">
+            <div class="info-card-label">Tools</div>
+            <div class="tools-chips" id="ovTools"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTEXT TAB -->
+      <div class="tab-content" id="tab-context" style="display:none">
+        <div class="context-tabs">
+          <button class="ctx-tab active" data-file="SOUL.md" onclick="switchContextFile(this,'SOUL.md')">SOUL.md</button>
+          <button class="ctx-tab" data-file="IDENTITY.md" onclick="switchContextFile(this,'IDENTITY.md')">IDENTITY.md</button>
+          <button class="ctx-tab" data-file="TOOLS.md" onclick="switchContextFile(this,'TOOLS.md')">TOOLS.md</button>
+          <button class="ctx-tab" data-file="USER.md" onclick="switchContextFile(this,'USER.md')">USER.md</button>
+        </div>
+        <div class="context-hint" id="contextHint"></div>
+        <textarea class="context-editor" id="contextEditor" placeholder="Loading..."></textarea>
+        <div class="context-actions">
+          <button class="btn btn-primary" onclick="saveContextFile()">Save</button>
+          <span class="save-status" id="saveStatus"></span>
+        </div>
+      </div>
+
+      <!-- MCP SERVERS TAB -->
+      <div class="tab-content" id="tab-mcp" style="display:none">
+        <div class="section-header">
+          <span>MCP Servers for this agent</span>
+          <button class="btn btn-secondary btn-sm" onclick="openMcpModal()">+ Add MCP Server</button>
+        </div>
+        <div class="mcp-list" id="mcpList"></div>
+      </div>
+
+      <!-- SKILLS TAB -->
+      <div class="tab-content" id="tab-skills" style="display:none">
+        <div class="section-header">
+          <span>Skills for this agent</span>
+          <button class="btn btn-secondary btn-sm" onclick="openSkillModal()">+ Add Skill</button>
+        </div>
+        <div class="skills-list" id="skillsList"></div>
+      </div>
+
+      <!-- SETTINGS TAB -->
+      <div class="tab-content" id="tab-settings" style="display:none">
+        <div class="settings-form">
+          <div class="field">
+            <label>Description</label>
+            <input type="text" id="setDescription" placeholder="What this agent does">
+          </div>
+          <div class="field">
+            <label>Model</label>
+            <select id="setModel"></select>
+          </div>
+          <div class="field">
+            <label>Timeout (seconds)</label>
+            <input type="number" id="setTimeout" min="30" max="3600">
+          </div>
+          <div class="field">
+            <label>Tools</label>
+            <div class="tools-checkboxes" id="setTools"></div>
+          </div>
+          <div class="settings-actions">
+            <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+            <span class="save-status" id="settingsSaveStatus"></span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- NEW AGENT MODAL -->
+<div class="modal-overlay" id="newAgentModal" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <span>Create New Agent</span>
+      <button class="modal-close" onclick="closeModal('newAgentModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Agent Name <span class="req">*</span></label>
+        <input type="text" id="newName" placeholder="e.g. legal-reviewer (lowercase, hyphens ok)">
+      </div>
+      <div class="field">
+        <label>Description</label>
+        <input type="text" id="newDescription" placeholder="What does this agent do?">
+      </div>
+      <div class="field">
+        <label>Model</label>
+        <select id="newModel"></select>
+      </div>
+      <div class="field">
+        <label>Timeout (seconds)</label>
+        <input type="number" id="newTimeout" value="300" min="30" max="3600">
+      </div>
+      <div class="field">
+        <label>Tools</label>
+        <div class="tools-checkboxes" id="newTools">
+          <label class="chk"><input type="checkbox" value="Read" checked> Read</label>
+          <label class="chk"><input type="checkbox" value="Write" checked> Write</label>
+          <label class="chk"><input type="checkbox" value="Edit"> Edit</label>
+          <label class="chk"><input type="checkbox" value="Bash"> Bash</label>
+          <label class="chk"><input type="checkbox" value="WebSearch"> WebSearch</label>
+          <label class="chk"><input type="checkbox" value="WebFetch"> WebFetch</label>
+        </div>
+      </div>
+      <div class="field">
+        <label>Soul (SOUL.md) — optional, edit after creation</label>
+        <textarea id="newSoul" rows="5" placeholder="You are [name], a specialist in...&#10;&#10;## Hard Rules&#10;- "></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('newAgentModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="createAgent()">Create Agent</button>
+    </div>
+    <div class="modal-error" id="newAgentError"></div>
+  </div>
+</div>
+
+<!-- MCP MODAL -->
+<div class="modal-overlay" id="mcpModal" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <span>Add MCP Server</span>
+      <button class="modal-close" onclick="closeModal('mcpModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Server Name <span class="req">*</span></label>
+        <input type="text" id="mcpName" placeholder="e.g. brave-search">
+      </div>
+      <div class="field">
+        <label>Command <span class="req">*</span></label>
+        <input type="text" id="mcpCommand" placeholder="e.g. npx">
+      </div>
+      <div class="field">
+        <label>Args (one per line)</label>
+        <textarea id="mcpArgs" rows="3" placeholder="-y&#10;@modelcontextprotocol/server-brave-search"></textarea>
+      </div>
+      <div class="field">
+        <label>Environment Variables (KEY=VALUE, one per line)</label>
+        <textarea id="mcpEnv" rows="3" placeholder="BRAVE_API_KEY=your-key-here"></textarea>
+      </div>
+      <div class="field">
+        <label>Description</label>
+        <input type="text" id="mcpDesc" placeholder="What this MCP server provides">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('mcpModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addMcpServer()">Add Server</button>
+    </div>
+  </div>
+</div>
+
+<!-- SKILL MODAL -->
+<div class="modal-overlay" id="skillModal" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <span>Add Skill</span>
+      <button class="modal-close" onclick="closeModal('skillModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Skill Name <span class="req">*</span></label>
+        <input type="text" id="skillName" placeholder="e.g. web-research">
+      </div>
+      <p class="field-hint">Skills are loaded from the ClawHub registry or your local <code>~/.openclaw/workspace/skills/</code> folder. Enter the exact skill name.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('skillModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addSkill()">Add Skill</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
